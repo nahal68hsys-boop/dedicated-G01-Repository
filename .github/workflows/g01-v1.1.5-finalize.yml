@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/g01-v1.1.5-finalize.yml"
       - "tools/g01_v115_finalize.py.gz.b64.part-*"
+      - "tools/patch_audit_diagnostics.py"
 
 permissions:
   contents: write
@@ -44,6 +45,7 @@ jobs:
           cat tools/g01_v115_finalize.py.gz.b64.part-* | tr -d '\r\n ' | base64 --decode > tools/g01_v115_finalize.py.gz
           gzip -tv tools/g01_v115_finalize.py.gz
           gzip -dc tools/g01_v115_finalize.py.gz > tools/g01_v115_finalize.py
+          python tools/patch_audit_diagnostics.py
           python -m py_compile tools/g01_v115_finalize.py
 
       - name: Build and validate G01 v1.1.5 candidate
@@ -53,7 +55,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dedicated-g01-repository.zip G01_V1.1.5_FINAL_REVIEW_CORRECTION_REPORT.md release/v1.1.5/ tools/g01_v115_finalize.py.gz
+          git add dedicated-g01-repository.zip G01_V1.1.5_FINAL_REVIEW_CORRECTION_REPORT.md release/v1.1.5/ tools/patch_audit_diagnostics.py
           git diff --cached --quiet && { echo "No release output staged"; exit 1; }
           git commit -m "Submit G01 v1.1.5 final review correction candidate"
           git push origin "HEAD:$GITHUB_REF_NAME"
