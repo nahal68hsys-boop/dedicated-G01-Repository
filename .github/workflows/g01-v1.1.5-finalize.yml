@@ -1,0 +1,67 @@
+name: G01 v1.1.5 Final Review Correction
+
+on:
+  push:
+    branches:
+      - g01-v1.1.5-review-corrections
+    paths:
+      - ".github/workflows/g01-v1.1.5-finalize.yml"
+      - "tools/g01_v115_finalize.py.gz"
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout correction branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Install exact Python runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.2"
+
+      - name: Install exact Node.js runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+
+      - name: Verify exact runtime pins
+        run: |
+          python --version
+          node --version
+          test "$(python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')" = "3.11.2"
+          test "$(node --version)" = "v22.24.0"
+
+      - name: Expand correction runner
+        run: |
+          gzip -dc tools/g01_v115_finalize.py.gz > tools/g01_v115_finalize.py
+          python -m py_compile tools/g01_v115_finalize.py
+
+      - name: Build and independently validate G01 v1.1.5 candidate
+        run: python tools/g01_v115_finalize.py
+
+      - name: Commit v1.1.5 candidate and evidence to correction branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dedicated-g01-repository.zip G01_V1.1.5_FINAL_REVIEW_CORRECTION_REPORT.md release/v1.1.5/
+          git diff --cached --quiet && { echo "No candidate output staged"; exit 1; }
+          git commit -m "Submit G01 v1.1.5 final review correction candidate"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
+      - name: Upload candidate and evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: G01-v1.1.5-final-review-output
+          path: |
+            release/v1.1.5/
+            G01_V1.1.5_FINAL_REVIEW_CORRECTION_REPORT.md
+          if-no-files-found: warn
+          retention-days: 30
